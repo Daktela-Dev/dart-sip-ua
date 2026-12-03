@@ -1,6 +1,11 @@
 # Changelog
 
 <!-- OUR FORK -->
+[1.0.28]
+
+- Fixed a leaked RTCPeerConnection when an incoming call is cancelled (CANCEL / `terminate()`) while `answer()` is still creating the PeerConnection. `_close()` ran with no PC to dispose, then the PC that finished creating afterwards was attached to the terminated session and never closed or disposed (on Android it kept flutter_webrtc's audio routing latched for the rest of the process, so later calls ran outside `MODE_IN_COMMUNICATION` and echoed). The late PC is now closed and disposed, no local `EventStream` is emitted, and `answer()` fails with `InvalidStateError('terminated')`.
+- `RTCSession.answer()` and `Call.answer()` now return `Future<void>` (was `void`), so callers can await the answer and catch its errors; callers that ignore the result behave as before. Classes that override `answer()` (test fakes, mocks) must change their return type to `Future<void>`.
+
 [1.0.27]
 
 - Add optional native WebSocket `pingInterval` and `connectionTimeout` settings. Both socket construction paths honor them; defaults keep existing consumers unchanged.

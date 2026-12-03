@@ -590,12 +590,13 @@ class Call {
   CallStateEnum state;
   bool voiceOnly;
 
-  void answer(Map<String, dynamic> options, {MediaStream? mediaStream = null}) {
+  Future<void> answer(Map<String, dynamic> options,
+      {MediaStream? mediaStream = null}) {
     assert(_session != null, 'ERROR(answer): rtc session is invalid!');
     if (mediaStream != null) {
       options['mediaStream'] = mediaStream;
     }
-    _session.answer(options);
+    return _session.answer(options);
   }
 
   void refer(String target) {

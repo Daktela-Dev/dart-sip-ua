@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:meta/meta.dart';
 import 'package:sdp_transform/sdp_transform.dart' as sdp_transform;
 
 import '../sip_ua.dart';
@@ -77,6 +78,13 @@ class RTCSession extends EventManager implements Owner {
 
     receiveRequest = _receiveRequest;
   }
+
+  /// Creates the RTCPeerConnection. Tests swap it to control when PC creation
+  /// completes; production code must leave the default.
+  @visibleForTesting
+  static Future<RTCPeerConnection> Function(
+          Map<String, dynamic> configuration, Map<String, dynamic> constraints)
+      peerConnectionFactory = createPeerConnection;
 
   final UA _ua;
 
@@ -465,7 +473,7 @@ class RTCSession extends EventManager implements Owner {
   /**
    * Answer the call.
    */
-  void answer(Map<String, dynamic> options) async {
+  Future<void> answer(Map<String, dynamic> options) async {
     logger.d('answer()');
     dynamic request = _request;
     List<dynamic> extraHeaders = utils.cloneArray(options['extraHeaders']);
@@ -1638,7 +1646,24 @@ class RTCSession extends EventManager implements Owner {
 
   Future<void> _createRTCConnection(Map<String, dynamic> pcConfig,
       Map<String, dynamic> rtcConstraints) async {
-    _connection = await createPeerConnection(pcConfig, rtcConstraints);
+    RTCPeerConnection connection =
+        await peerConnectionFactory(pcConfig, rtcConstraints);
+    // The session may have been cancelled/terminated while the PC was being
+    // created; _close() already ran with no PC to dispose, so nobody else will
+    // release this one (on Android it would keep the audio routing latched).
+    if (_state == RtcSessionState.terminated) {
+      logger.w(
+          'createRTCConnection() | session terminated during PeerConnection creation, disposing it');
+      try {
+        await connection.close();
+        await connection.dispose();
+      } catch (error) {
+        logger.e(
+            'createRTCConnection() | error closing the RTCPeerConnection: ${error.toString()}');
+      }
+      throw Exceptions.InvalidStateError('terminated');
+    }
+    _connection = connection;
     _connection!.onIceConnectionState = (RTCIceConnectionState state) {
       if (_state == RtcSessionState.terminated ||
           _state == RtcSessionState.canceled) {
