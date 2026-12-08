@@ -1,5 +1,16 @@
 # dart-sip-ua
 
+## Daktela fork
+
+This is Daktela's fork of [flutter-webrtc/dart-sip-ua](https://github.com/flutter-webrtc/dart-sip-ua). The Daktela Flutter apps get it through `flutter_core`, which pins a release tag of this repo (`ref: 1.0.x`).
+
+- **Upstream base:** upstream `1.1.0`, merged in fork `1.0.22`. Fork versions continue as `1.0.x` and don't follow upstream numbering.
+- **What the fork carries:** every fork release has an entry under `<!-- OUR FORK -->` in [CHANGELOG.md](CHANGELOG.md). In short:
+  - API additions: `Call.answer()` / `RTCSession.answer()` return `Future<void>` (1.0.28), native WebSocket `pingInterval` / `connectionTimeout` (1.0.27), `SIPUAHelper.activeCalls` (1.0.26), the registration Call-ID in `EventRegistered` / `RegistrationState` (1.0.24), a custom `WebSocketInterface`, clearing all listeners, the UA getter and the to/from tags of `RTCSession`.
+  - Behaviour changes: no ICE restart on transport disconnect and only standard re-INVITEs on renegotiation, `no_answer_timeout` 130 s, the Authorization session saved to encrypted storage, the PeerConnection created after a CANCEL during `answer()` is disposed (1.0.28), web fixes for hangup and the WebSocket constructor.
+- **Releasing:** merge into `master`, add a `[1.0.x]` entry under `<!-- OUR FORK -->`, bump `version:` in `pubspec.yaml`, tag `1.0.x`, then bump the `sip_ua` ref in `flutter_core`.
+- **Pulling upstream:** merge upstream `main` into a branch and keep every change listed in the fork entries of the CHANGELOG; drop one only when upstream does the same.
+
 [![Financial Contributors on Open Collective](https://opencollective.com/flutter-webrtc/all/badge.svg?label=financial+contributors)](https://opencollective.com/flutter-webrtc) [![pub package](https://img.shields.io/pub/v/sip_ua.svg)](https://pub.dev/packages/sip_ua)  [![slack](https://img.shields.io/badge/join-us%20on%20slack-gray.svg?longCache=true&logo=slack&colorB=brightgreen)](https://join.slack.com/t/flutterwebrtc/shared_invite/zt-q83o7y1s-FExGLWEvtkPKM8ku_F8cEQ)
  
 A dart-lang version of the SIP UA stack, ported from [JsSIP](https://github.com/versatica/JsSIP).
