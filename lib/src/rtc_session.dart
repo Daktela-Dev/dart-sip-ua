@@ -78,6 +78,11 @@ class RTCSession extends EventManager implements Owner {
     receiveRequest = _receiveRequest;
   }
 
+  /// Creates the RTCPeerConnection. Tests swap it; production code must leave the default.
+  static Future<RTCPeerConnection> Function(
+          Map<String, dynamic> configuration, Map<String, dynamic> constraints)
+      peerConnectionFactory = createPeerConnection;
+
   final UA _ua;
 
   String? _id;
@@ -1309,10 +1314,7 @@ class RTCSession extends EventManager implements Owner {
           if (_state != RtcSessionState.waitingForAck) {
             return;
           }
-          // Update signaling status.
-          _state = RtcSessionState.confirmed;
-          clearTimeout(_timers.ackTimer);
-          clearTimeout(_timers.invite2xxTimer);
+          _ackReceived();
 
           if (_late_sdp) {
             if (request.body == null) {
@@ -1380,6 +1382,16 @@ class RTCSession extends EventManager implements Owner {
           }
           break;
         case SipMethod.INVITE:
+          if (_state == RtcSessionState.waitingForAck && !_late_sdp) {
+            // The peer sends a new INVITE only after ACKing our 2xx (RFC 3261
+            // 14.1), so the ACK was overtaken; the dialog drops it once it arrives.
+            logger.w(
+                'receiveRequest() | INVITE before the ACK of the previous 2xx, taking it as the ACK');
+            _ackReceived();
+            if (!_is_confirmed) {
+              _confirmed(Originator.remote, null);
+            }
+          }
           if (_state == RtcSessionState.confirmed) {
             if (request.hasHeader('replaces')) {
               _receiveReplaces(request);
@@ -1603,6 +1615,13 @@ class RTCSession extends EventManager implements Owner {
     _timers.invite2xxTimer = setTimeout(invite2xxRetransmission, timeout);
   }
 
+  /// The ACK for our 2xx arrived (or was implied by a newer INVITE).
+  void _ackReceived() {
+    _state = RtcSessionState.confirmed;
+    clearTimeout(_timers.ackTimer);
+    clearTimeout(_timers.invite2xxTimer);
+  }
+
   /**
    * RFC3261 14.2
    * If a UAS generates a 2xx response and never receives an ACK,
@@ -1638,7 +1657,7 @@ class RTCSession extends EventManager implements Owner {
 
   Future<void> _createRTCConnection(Map<String, dynamic> pcConfig,
       Map<String, dynamic> rtcConstraints) async {
-    _connection = await createPeerConnection(pcConfig, rtcConstraints);
+    _connection = await peerConnectionFactory(pcConfig, rtcConstraints);
     _connection!.onIceConnectionState = (RTCIceConnectionState state) {
       if (_state == RtcSessionState.terminated ||
           _state == RtcSessionState.canceled) {

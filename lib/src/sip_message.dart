@@ -543,11 +543,9 @@ class IncomingRequest extends IncomingMessage {
 
     reason = reason ?? null;
 
-    // Validate code and reason values.
+    // Validate the code; `reason` is typed, so JsSIP's string check is moot.
     if (code < 100 || code > 699) {
       throw Exceptions.TypeError('Invalid status_code: $code');
-    } else if (reason != null) {
-      throw Exceptions.TypeError('Invalid reason_phrase: $reason');
     }
 
     reason = reason ?? DartSIP_C.REASON_PHRASE[code] ?? '';
