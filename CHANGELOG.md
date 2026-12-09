@@ -4,6 +4,7 @@
 [1.0.29]
 
 - Fixed calls ending after 32 s with `408 No ACK` when the peer's re-INVITE (CSeq n+1) arrives before its ACK for our 2xx (CSeq n). The dialog then dropped the late ACK, the session refused the re-INVITE while waiting for the ACK, and Timer H ended the call. A new INVITE implies the peer already sent the ACK (RFC 3261 14.1), so the session now takes it as the ACK, confirms, and handles the re-INVITE.
+- `IncomingRequest.reply()` no longer throws on every reason phrase (`Invalid reason_phrase: …`): replies such as `403 Wrong Status` now go out instead of being lost.
 
 [1.0.28]
 
