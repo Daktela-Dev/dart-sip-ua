@@ -1,6 +1,13 @@
 # Changelog
 
 <!-- OUR FORK -->
+[1.0.27-daktela.1]
+
+Patch line for the mobile 3.22.x release (3.22.1 and Shorebird patches on 3.22.0): 1.0.27 plus the two fixes of 1.0.29 (and the `RTCSession.peerConnectionFactory` test seam of 1.0.28).
+
+- Fixed calls ending after 32 s with `408 No ACK` when the peer's re-INVITE arrives before its ACK for our 2xx: the session now takes the INVITE as the ACK (RFC 3261 14.1).
+- `IncomingRequest.reply()` no longer throws on every reason phrase.
+
 [1.0.27]
 
 - Add optional native WebSocket `pingInterval` and `connectionTimeout` settings. Both socket construction paths honor them; defaults keep existing consumers unchanged.
