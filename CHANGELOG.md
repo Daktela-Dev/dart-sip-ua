@@ -1,6 +1,10 @@
 # Changelog
 
 <!-- OUR FORK -->
+[1.0.29]
+
+- Fixed calls ending after 32 s with `408 No ACK` when the peer's re-INVITE (CSeq n+1) arrives before its ACK for our 2xx (CSeq n). The dialog then dropped the late ACK, the session refused the re-INVITE while waiting for the ACK, and Timer H ended the call. A new INVITE implies the peer already sent the ACK (RFC 3261 14.1), so the session now takes it as the ACK, confirms, and handles the re-INVITE.
+
 [1.0.28]
 
 - Fixed a leaked RTCPeerConnection when an incoming call is cancelled (CANCEL / `terminate()`) while `answer()` is still creating the PeerConnection. `_close()` ran with no PC to dispose, then the PC that finished creating afterwards was attached to the terminated session and never closed or disposed (on Android it kept flutter_webrtc's audio routing latched for the rest of the process, so later calls ran outside `MODE_IN_COMMUNICATION` and echoed). The late PC is now closed and disposed, no local `EventStream` is emitted, and `answer()` fails with `InvalidStateError('terminated')`.

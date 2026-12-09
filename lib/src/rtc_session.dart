@@ -1317,10 +1317,7 @@ class RTCSession extends EventManager implements Owner {
           if (_state != RtcSessionState.waitingForAck) {
             return;
           }
-          // Update signaling status.
-          _state = RtcSessionState.confirmed;
-          clearTimeout(_timers.ackTimer);
-          clearTimeout(_timers.invite2xxTimer);
+          _ackReceived();
 
           if (_late_sdp) {
             if (request.body == null) {
@@ -1388,6 +1385,16 @@ class RTCSession extends EventManager implements Owner {
           }
           break;
         case SipMethod.INVITE:
+          if (_state == RtcSessionState.waitingForAck && !_late_sdp) {
+            // The peer sends a new INVITE only after ACKing our 2xx (RFC 3261
+            // 14.1), so the ACK was overtaken; the dialog drops it once it arrives.
+            logger.w(
+                'receiveRequest() | INVITE before the ACK of the previous 2xx, taking it as the ACK');
+            _ackReceived();
+            if (!_is_confirmed) {
+              _confirmed(Originator.remote, null);
+            }
+          }
           if (_state == RtcSessionState.confirmed) {
             if (request.hasHeader('replaces')) {
               _receiveReplaces(request);
@@ -1609,6 +1616,13 @@ class RTCSession extends EventManager implements Owner {
     }
 
     _timers.invite2xxTimer = setTimeout(invite2xxRetransmission, timeout);
+  }
+
+  /// The ACK for our 2xx arrived (or was implied by a newer INVITE).
+  void _ackReceived() {
+    _state = RtcSessionState.confirmed;
+    clearTimeout(_timers.ackTimer);
+    clearTimeout(_timers.invite2xxTimer);
   }
 
   /**
